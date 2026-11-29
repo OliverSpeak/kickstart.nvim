@@ -37,3 +37,20 @@ local function counted(key)
 end
 vim.keymap.set({ 'n', 'x' }, 'j', counted 'j', { expr = true, desc = 'Down (counted jumps go in the jumplist)' })
 vim.keymap.set({ 'n', 'x' }, 'k', counted 'k', { expr = true, desc = 'Up (counted jumps go in the jumplist)' })
+
+-- Reopen files where you left off, which Neovim remembers but doesn't go back to. Not git's
+-- own files, like commit messages, which start afresh each time. They're spotted by path, as
+-- the filetype may not be set yet. Only on a buffer's first read, as `:e` and reloading a
+-- file changed elsewhere read it again and should leave the cursor alone. Anything that
+-- opens a file at a line (grep, go to definition, sessions) moves the cursor after this.
+-- See `:help restore-cursor`
+vim.api.nvim_create_autocmd('BufReadPost', {
+  group = vim.api.nvim_create_augroup('RestoreCursor', {}),
+  callback = function(args)
+    if vim.b[args.buf].cursor_restored then return end
+    vim.b[args.buf].cursor_restored = true
+    if vim.wo.diff or vim.api.nvim_buf_get_name(args.buf):find('/.git/', 1, true) then return end
+    local mark = vim.api.nvim_buf_get_mark(args.buf, '"')
+    if mark[1] > 0 and mark[1] <= vim.api.nvim_buf_line_count(args.buf) then pcall(vim.api.nvim_win_set_cursor, 0, mark) end
+  end,
+})
