@@ -364,7 +364,25 @@ do
   --  - yiNq - [Y]ank [I]nside [N]ext [Q]uote
   --  - ci'  - [C]hange [I]nside [']quote
   --  - daa  - [D]elete [A]round [A]rgument
-  require('mini.ai').setup {
+  --  - daf  - [D]elete [A]round [F]unction (its definition)
+  --  - vic  - [V]isually select [I]nside [C]lass
+  --  - ciu  - [C]hange [I]nside function call ([U]sage), mini.ai's default for f
+  --
+  -- Functions and classes are found with treesitter, using the queries in
+  -- nvim-treesitter-textobjects. Only its queries are needed, so there's no setup().
+  -- In HTML, its queries count any element as a function
+  vim.pack.add { { src = gh 'nvim-treesitter/nvim-treesitter-textobjects', version = 'main' } }
+  local ai = require 'mini.ai'
+  -- Where there's no parser or queries (plain text, Blade), mini.ai fills the screen with an
+  -- error. Say nothing was found instead, as for any other text object
+  local function treesitter_object(captures)
+    local find = ai.gen_spec.treesitter(captures)
+    return function(...)
+      local ok, regions = pcall(find, ...)
+      return ok and regions or {}
+    end
+  end
+  ai.setup {
     -- NOTE: Avoid conflicts with the built-in incremental selection mappings on Neovim>=0.12 (see `:help treesitter-incremental-selection`)
     -- Not kickstart's aa/ii, as aa stops daa, caa etc. working on arguments
     mappings = {
@@ -372,6 +390,11 @@ do
       inside_next = 'iN',
     },
     n_lines = 500,
+    custom_textobjects = {
+      f = treesitter_object { a = '@function.outer', i = '@function.inner' },
+      c = treesitter_object { a = '@class.outer', i = '@class.inner' },
+      u = ai.gen_spec.function_call(),
+    },
   }
 
   -- Add/delete/replace surroundings (brackets, quotes, etc.), on gs rather than
