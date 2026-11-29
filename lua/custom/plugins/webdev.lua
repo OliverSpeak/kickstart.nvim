@@ -31,11 +31,20 @@ local vue_plugin = {
   enableForWorkspaceTypeScriptVersions = true, -- also load the plugin when using the project's own TypeScript
 }
 
+-- Likewise, so TypeScript and JavaScript files can import .svelte files; without it,
+-- each import is an error ("Cannot find module"). The svelte server handles the .svelte
+-- files themselves. It comes with that server
+local svelte_plugin = {
+  name = 'typescript-svelte-plugin',
+  location = vim.fn.expand '$MASON/packages' .. '/svelte-language-server/node_modules/typescript-svelte-plugin',
+  enableForWorkspaceTypeScriptVersions = true,
+}
+
 vim.lsp.config('vtsls', {
   settings = {
     vtsls = {
       tsserver = {
-        globalPlugins = { vue_plugin },
+        globalPlugins = { vue_plugin, svelte_plugin },
       },
     },
   },
