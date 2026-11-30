@@ -154,6 +154,13 @@ vim.pack.add {
 require('neogit').setup {
   diff_viewer = 'codediff', -- open diffs from neogit in codediff rather than diffview
   treesitter_diff_highlight = true, -- syntax highlight code in the status buffer's inline diffs
+  -- Nerd Font chevrons, closed then open, rather than > and v, and on hunks too (none by
+  -- default)
+  signs = {
+    hunk = { '\u{f460}', '\u{f47c}' },
+    item = { '\u{f460}', '\u{f47c}' },
+    section = { '\u{f460}', '\u{f47c}' },
+  },
   -- Neogit remembers popup switches per project, which suits display preferences (graph,
   -- autostash) but not switches that are easy to forget are on and quietly
   -- change what happens. Those last only for the popup they're set in. Neogit already
