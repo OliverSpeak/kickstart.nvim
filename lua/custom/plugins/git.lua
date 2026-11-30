@@ -154,6 +154,7 @@ vim.pack.add {
 require('neogit').setup {
   diff_viewer = 'codediff', -- open diffs from neogit in codediff rather than diffview
   treesitter_diff_highlight = true, -- syntax highlight code in the status buffer's inline diffs
+  disable_hint = true, -- no "Hint: <tab> toggle | s stage…" line at the top; `?` lists the keys
   -- Nerd Font chevrons, closed then open, rather than > and v, and on hunks too (none by
   -- default)
   signs = {
