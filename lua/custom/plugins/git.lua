@@ -309,6 +309,17 @@ local function diff_backgrounds()
     local context = vim.api.nvim_get_hl(0, { name = name, link = false })
     vim.api.nvim_set_hl(0, name, { fg = context.fg })
   end
+  -- Hunk headers (@@ -5,3 +5,4 @@) are grey bars too, and the one under the cursor a solid
+  -- pink bar with dark text, the loudest thing on screen. Drop the bars and keep their
+  -- colours as bold text: grey, white for the hunk the cursor is in, and pink on the
+  -- header itself. Bold, as the grey is the theme's comment colour, so plain headers read
+  -- as comments (which are italic). A bar's colour moves to the text, so rerunning this
+  -- keeps them
+  for _, name in ipairs { 'NeogitHunkHeader', 'NeogitHunkHeaderHighlight' } do
+    vim.api.nvim_set_hl(0, name, { fg = vim.api.nvim_get_hl(0, { name = name, link = false }).fg, bold = true })
+  end
+  local header_cursor = vim.api.nvim_get_hl(0, { name = 'NeogitHunkHeaderCursor', link = false })
+  vim.api.nvim_set_hl(0, 'NeogitHunkHeaderCursor', { fg = header_cursor.bg or header_cursor.fg, bold = true })
   -- Changed words within a line: neogit's defaults are solid yellow/pink blocks that hide
   -- syntax colours. Instead, move the theme's line background 10% (0x19) towards its
   -- add/remove colour, as Monokai Pro's VS Code theme layers changed text over changed
