@@ -10,6 +10,9 @@ local widths = {
   gitcommit = 72, -- git's convention for commit message bodies
 }
 local skip_filetypes = { text = true, markdown = true, csv = true, tsv = true } -- prose and data, where long lines are normal
+-- Logs too, by name as nvim gives them no filetype: nobody wraps their lines, and they can
+-- be large enough that checking every line on each change (or reload as one grows) is slow
+local function skipped(buf) return skip_filetypes[vim.bo[buf].filetype] or vim.api.nvim_buf_get_name(buf):match '%.log$' end
 
 local function width(buf)
   local editorconfig = vim.b[buf].editorconfig
@@ -27,7 +30,7 @@ end
 
 local function update(buf)
   local colorcolumn = ''
-  if vim.bo[buf].buftype == '' and not skip_filetypes[vim.bo[buf].filetype] then
+  if vim.bo[buf].buftype == '' and not skipped(buf) then
     local limit = width(buf)
     if too_long(buf, limit) then colorcolumn = tostring(limit) end
   end
