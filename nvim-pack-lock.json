@@ -71,7 +71,7 @@
       "src": "https://github.com/mawkler/modicator.nvim"
     },
     "neogit": {
-      "rev": "08e2f8f47de81ec9936633008ae6bbd9327a5fc5",
+      "rev": "4d9306faffadbfc257faa7ef91c34e3a9dbdc878",
       "src": "https://github.com/NeogitOrg/neogit"
     },
     "nvim-lspconfig": {

@@ -154,6 +154,15 @@ vim.pack.add {
 require('neogit').setup {
   diff_viewer = 'codediff', -- open diffs from neogit in codediff rather than diffview
   treesitter_diff_highlight = true, -- syntax highlight code in the status buffer's inline diffs
+  treesitter = {
+    -- Hunks rarely include the file's opening <?php, and the php parser reads everything
+    -- before it as HTML, so use php_only unless the hunk's first PHP tag opens PHP
+    determine_parser = function(lang, source)
+      if lang ~= 'php' then return lang end
+      local open, close = source:find('<?', 1, true), source:find('?>', 1, true)
+      return (open and (not close or open < close)) and 'php' or 'php_only'
+    end,
+  },
   disable_hint = true, -- no "Hint: <tab> toggle | s stage…" line at the top; `?` lists the keys
   -- Nerd Font chevrons, closed then open, rather than > and v, and on hunks too (none by
   -- default)
