@@ -153,11 +153,20 @@ vim.pack.add {
 
 require('neogit').setup {
   diff_viewer = 'codediff', -- open diffs from neogit in codediff rather than diffview
-  treesitter_diff_highlight = true, -- syntax highlight code in the status buffer's inline diffs
+  treesitter_diff_highlight = true, -- syntax highlight code in the status buffer and commit view's diffs
   treesitter = {
-    -- Hunks rarely include the file's opening <?php, and the php parser reads everything
-    -- before it as HTML, so use php_only unless the hunk's first PHP tag opens PHP
     determine_parser = function(lang, source)
+      -- JSON hunks are mostly members of an object whose braces are outside the hunk,
+      -- which json's highlights leave uncoloured. json_fragment is the json parser with
+      -- queries/json_fragment/highlights.scm, which colours those too. Registered on first
+      -- use, as nvim-treesitter may still be installing the json parser at startup
+      if lang == 'json' then
+        if vim.treesitter.language.add 'json_fragment' then return 'json_fragment' end
+        local parser = vim.api.nvim_get_runtime_file('parser/json.so', false)[1]
+        return parser and vim.treesitter.language.add('json_fragment', { path = parser, symbol_name = 'json' }) and 'json_fragment' or lang
+      end
+      -- Hunks rarely include the file's opening <?php, and the php parser reads everything
+      -- before it as HTML, so use php_only unless the hunk's first PHP tag opens PHP
       if lang ~= 'php' then return lang end
       local open, close = source:find('<?', 1, true), source:find('?>', 1, true)
       return (open and (not close or open < close)) and 'php' or 'php_only'
