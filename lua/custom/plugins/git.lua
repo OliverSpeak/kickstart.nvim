@@ -165,6 +165,18 @@ require('neogit').setup {
         local parser = vim.api.nvim_get_runtime_file('parser/json.so', false)[1]
         return parser and vim.treesitter.language.add('json_fragment', { path = parser, symbol_name = 'json' }) and 'json_fragment' or lang
       end
+      -- git_config only reads settings under a [section] header, which hunks usually start
+      -- below: it takes the value of `key = syntax "#37282c"` for a section name and a
+      -- comment. ini reads `key = value` lines anywhere, so use it unless the hunk's first
+      -- line that isn't blank or a comment is a header, keeping git_config's colours for
+      -- whole sections ([remote "origin"], trailing comments, numbers)
+      if lang == 'git_config' then
+        for line in source:gmatch '[^\n]+' do
+          local text = vim.trim(line)
+          if text ~= '' and not text:match '^[#;]' then return text:match '^%[' and lang or 'ini' end
+        end
+        return lang
+      end
       -- Hunks rarely include the file's opening <?php, and the php parser reads everything
       -- before it as HTML, so use php_only unless the hunk's first PHP tag opens PHP
       if lang ~= 'php' then return lang end

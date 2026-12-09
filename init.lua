@@ -88,6 +88,12 @@ do
   -- instead raise a dialog asking if you wish to save the current file(s)
   -- See `:help 'confirm'`
   vim.o.confirm = true
+
+  -- nvim only knows git config by its usual paths (.gitconfig, .git/config, ~/.config/git/*).
+  -- Files included from those, like dotfiles' git/delta.gitconfig, would otherwise be
+  -- guessed as plain `conf` when opened, and get no syntax highlighting in neogit's diffs,
+  -- which pick the language from the file name alone
+  vim.filetype.add { extension = { gitconfig = 'gitconfig' } }
 end
 
 -- ============================================================
@@ -928,8 +934,10 @@ do
   -- NOTE: You can also specify a branch or a specific commit
   vim.pack.add { { src = gh 'nvim-treesitter/nvim-treesitter', version = 'main' } }
 
-  -- Ensure basic parsers are installed
-  local parsers = { 'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc' }
+  -- Ensure basic parsers are installed. Others install when a file of their type is first
+  -- opened, but neogit's diffs don't open files, so git_config and ini are here for
+  -- dotfiles' *.gitconfig hunks (see determine_parser in custom/plugins/git.lua)
+  local parsers = { 'bash', 'c', 'diff', 'git_config', 'html', 'ini', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc' }
   require('nvim-treesitter').install(parsers)
 
   ---@param buf integer
