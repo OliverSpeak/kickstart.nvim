@@ -286,18 +286,32 @@ do
     },
     -- gitsigns.nvim's recommended keymaps:
     on_attach = function(bufnr)
-      -- Navigation
+      -- Navigation. In a CodeDiff tab, hand ]c/[c to codediff: the right-hand pane of a
+      -- working tree diff is the file's own buffer, and when gitsigns attaches after
+      -- codediff opens it, these buffer-local maps replace codediff's, losing its hop to
+      -- the next file (a one-hunk file then never moves on)
+      local function codediff_tab()
+        local ok, codediff = pcall(require, 'codediff')
+        return ok and codediff.get_session(vim.api.nvim_get_current_tabpage()) and codediff
+      end
+
       vim.keymap.set('n', ']c', function()
+        local codediff = codediff_tab()
         if vim.wo.diff then
           vim.cmd.normal { ']c', bang = true }
+        elseif codediff then
+          codediff.next_hunk()
         else
           gitsigns.nav_hunk 'next'
         end
       end, { desc = 'Jump to next git [c]hange', buf = bufnr })
 
       vim.keymap.set('n', '[c', function()
+        local codediff = codediff_tab()
         if vim.wo.diff then
           vim.cmd.normal { '[c', bang = true }
+        elseif codediff then
+          codediff.prev_hunk()
         else
           gitsigns.nav_hunk 'prev'
         end
