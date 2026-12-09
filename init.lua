@@ -94,6 +94,14 @@ do
   -- guessed as plain `conf` when opened, and get no syntax highlighting in neogit's diffs,
   -- which pick the language from the file name alone
   vim.filetype.add { extension = { gitconfig = 'gitconfig' } }
+
+  -- Ghostty's config, with the paths from the ftdetect file Ghostty ships for vim. That's
+  -- an autocmd, so vim.filetype.match (which neogit's diffs use) doesn't see it, and it's
+  -- only on the runtimepath inside Ghostty. Opened files still get Ghostty's own syntax
+  vim.filetype.add {
+    extension = { ghostty = 'ghostty' },
+    pattern = { ['.*/ghostty/config'] = 'ghostty', ['.*%.ghostty/config'] = 'ghostty', ['.*/ghostty/themes/.*'] = 'ghostty' },
+  }
 end
 
 -- ============================================================

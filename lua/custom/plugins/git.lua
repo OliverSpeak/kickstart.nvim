@@ -151,11 +151,21 @@ vim.pack.add {
   'https://github.com/NeogitOrg/neogit',
 }
 
+-- Formats with no tree-sitter parser, highlighted in neogit's diffs with one that reads
+-- them correctly. There's no generic parser to fall back on: one that doesn't fit colours
+-- worse than none (bash reads keyd's `capslock = overload(hyper, esc)` as a function
+-- call), so only formats checked against real files are here, and the rest stay plain
+local lookalike_parsers = {
+  ghostty = 'ini', -- `key = value` lines and # comments. Opened files use Ghostty's own vim syntax
+  tmux = 'bash', -- commands with flags, quoted strings and # comments
+}
+
 require('neogit').setup {
   diff_viewer = 'codediff', -- open diffs from neogit in codediff rather than diffview
   treesitter_diff_highlight = true, -- syntax highlight code in the status buffer and commit view's diffs
   treesitter = {
     determine_parser = function(lang, source)
+      if lookalike_parsers[lang] then return lookalike_parsers[lang] end
       -- JSON hunks are mostly members of an object whose braces are outside the hunk,
       -- which json's highlights leave uncoloured. json_fragment is the json parser with
       -- queries/json_fragment/highlights.scm, which colours those too. Registered on first
@@ -179,9 +189,11 @@ require('neogit').setup {
       end
       -- Hunks rarely include the file's opening <?php, and the php parser reads everything
       -- before it as HTML, so use php_only unless the hunk's first PHP tag opens PHP
-      if lang ~= 'php' then return lang end
-      local open, close = source:find('<?', 1, true), source:find('?>', 1, true)
-      return (open and (not close or open < close)) and 'php' or 'php_only'
+      if lang == 'php' then
+        local open, close = source:find('<?', 1, true), source:find('?>', 1, true)
+        return (open and (not close or open < close)) and 'php' or 'php_only'
+      end
+      return lang
     end,
   },
   disable_hint = true, -- no "Hint: <tab> toggle | s stage…" line at the top; `?` lists the keys
