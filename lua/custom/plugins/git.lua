@@ -220,6 +220,32 @@ if ok_state and type(neogit_state.state) == 'table' and type(neogit_state.write)
   if dropped then neogit_state.write() end
 end
 
+-- Neogit refreshes on focus and on changes in .git's top folder, but not the index or the
+-- working tree, so edits and staging from another pane only show once you focus it. Reuse
+-- codediff's watcher, a native process that watches the whole repo and reports working
+-- tree, index, HEAD and ref changes, to refresh the status buffer while it's open. Neogit
+-- runs git with --no-optional-locks, so its own refreshes don't set the watcher off again.
+-- Both are plugin internals, so this does nothing if an update moves either
+local ok_watcher, codediff_watcher = pcall(require, 'codediff.core.watcher')
+local ok_status, neogit_status = pcall(require, 'neogit.buffers.status')
+if ok_watcher and ok_status and type(codediff_watcher.subscribe) == 'function' and type(neogit_status.instance) == 'function' then
+  vim.api.nvim_create_autocmd('FileType', {
+    pattern = 'NeogitStatus',
+    group = vim.api.nvim_create_augroup('NeogitRepoWatcher', { clear = true }),
+    callback = function(ev)
+      local status = neogit_status.instance()
+      if vim.b[ev.buf].repo_watched or not status or not status.root then return end
+      vim.b[ev.buf].repo_watched = true
+      local unsubscribe = codediff_watcher.subscribe(status.root, {
+        on_refresh = function()
+          if status.buffer and vim.api.nvim_buf_is_valid(ev.buf) then status:dispatch_refresh(nil, 'repo watcher') end
+        end,
+      })
+      vim.api.nvim_create_autocmd('BufWipeout', { buffer = ev.buf, once = true, callback = function() unsubscribe() end })
+    end,
+  })
+end
+
 -- Syntax and word highlighting in neogit's diffs has no size limit and reruns on every
 -- render, so big generated files (lockfiles, built assets) take seconds to expand: about
 -- 70ms of highlighting per 1000 diff lines. Minified files are worse: the word diff on one
