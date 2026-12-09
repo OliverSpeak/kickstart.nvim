@@ -279,6 +279,24 @@ if ok_watcher and ok_status and type(codediff_watcher.subscribe) == 'function' a
   })
 end
 
+-- Neogit turns wrapping off in all its buffers, so long commit messages (dotfiles' are one
+-- long sentence) and diff lines run off the side. Wrap them in the commit view, which
+-- opens in its own split. Not in the log, where wrapped subjects would break up the graph,
+-- or the status buffer. Neogit sets the filetype after turning wrap off, so this wins.
+-- Lines break between words, and continued rows line up under the text after a diff
+-- line's +/- and indentation (or a message's `- ` bullet): breakindent alone measures
+-- indentation from the start of the line, so would ignore it on + and - lines
+vim.api.nvim_create_autocmd('FileType', {
+  pattern = 'NeogitCommitView',
+  callback = function()
+    vim.opt_local.wrap = true
+    vim.opt_local.linebreak = true
+    vim.opt_local.breakindent = true
+    vim.opt_local.formatlistpat = [[^[-+ ]\s*]]
+    vim.opt_local.breakindentopt = 'list:-1'
+  end,
+})
+
 -- Syntax and word highlighting in neogit's diffs has no size limit and reruns on every
 -- render, so big generated files (lockfiles, built assets) take seconds to expand: about
 -- 70ms of highlighting per 1000 diff lines. Minified files are worse: the word diff on one
