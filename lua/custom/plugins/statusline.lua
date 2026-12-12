@@ -48,7 +48,12 @@ if ok then
   vim.o.cmdheight = 0
 
   -- Up for 8 seconds rather than 4, to leave time to look over
-  ui2.enable { msg = { targets = 'msg', msg = { timeout = 8000 } } }
+  if vim.fn.has 'nvim-0.13' == 1 then
+    vim.opt.messagesopt:append 'timeout:8000'
+    ui2.enable { msg = { targets = 'msg' } }
+  else
+    ui2.enable { msg = { targets = 'msg', msg = { timeout = 8000 } } }
+  end
 
   -- Flash each notification ("Pulled from origin/master") grey once as it appears, as
   -- movement is easy to notice when looking elsewhere. Routine messages ("written") don't go
@@ -59,10 +64,12 @@ if ok then
   -- if the message went elsewhere (long ones open in full)
   local flash_ns = vim.api.nvim_create_namespace 'notification_flash'
   local notify = vim.notify
+  -- 0.13 keeps the last message ID per target window (msg.msg); 0.12 kept one for all
+  local function last_id() return vim.tbl_get(ui2, 'msg', 'msg', 'prev_id') or vim.tbl_get(ui2, 'msg', 'prev_id') end
   vim.notify = function(msg, level, opts)
-    local previous_id = vim.tbl_get(ui2, 'msg', 'prev_id')
+    local previous_id = last_id()
     notify(msg, level, opts)
-    local id = vim.tbl_get(ui2, 'msg', 'prev_id')
+    local id = last_id()
     if id == nil or id == previous_id then return end
     local mark = vim.tbl_get(ui2, 'msg', 'msg', 'ids', id, 'extid')
     local buf = vim.tbl_get(ui2, 'bufs', 'msg')
