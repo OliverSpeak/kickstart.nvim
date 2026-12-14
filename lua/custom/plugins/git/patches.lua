@@ -36,6 +36,10 @@ if ok_watcher and ok_status and type(codediff_watcher.subscribe) == 'function' a
         on_refresh = function()
           if status.buffer and vim.api.nvim_buf_is_valid(ev.buf) then status:dispatch_refresh(nil, 'repo watcher') end
         end,
+        on_error = vim.schedule_wrap(function(err)
+          if not vim.api.nvim_buf_is_valid(ev.buf) then return end
+          vim.notify_once(('Neogit live refresh failed for %s: %s'):format(status.root, err), vim.log.levels.WARN)
+        end),
       })
       vim.api.nvim_create_autocmd('BufWipeout', { buffer = ev.buf, once = true, callback = function() unsubscribe() end })
     end,
