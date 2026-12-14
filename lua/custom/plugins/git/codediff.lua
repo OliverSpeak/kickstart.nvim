@@ -47,28 +47,16 @@ vim.api.nvim_create_autocmd('VimResized', { callback = codediff_layout })
 -- broke again; v4.0.8 still has it broken while #359 still reads as fixed. Once codediff
 -- adds "hor" itself (check: one pane's `20zl` moves both with this block removed), delete
 -- this. Until then it's harmless alongside a fix, as both set the same value
-local codediff_tabs = {} -- tabpage -> true while a codediff session is open in it
 local function codediff_scrollopt()
-  if codediff_tabs[vim.api.nvim_get_current_tabpage()] then
+  if require('codediff').get_session() then
     vim.opt.scrollopt:append 'hor'
   else
     vim.opt.scrollopt:remove 'hor'
   end
 end
-vim.api.nvim_create_autocmd('User', {
-  pattern = 'CodeDiffOpen',
-  callback = function(args)
-    codediff_tabs[args.data.tabpage] = true
-    codediff_scrollopt()
-  end,
-})
-vim.api.nvim_create_autocmd('User', {
-  pattern = 'CodeDiffClose',
-  callback = function(args)
-    codediff_tabs[args.data.tabpage] = nil
-    vim.schedule(codediff_scrollopt) -- once the tab has closed and another is current
-  end,
-})
+vim.api.nvim_create_autocmd('User', { pattern = 'CodeDiffOpen', callback = codediff_scrollopt })
+-- CodeDiffClose fires before the session is removed.
+vim.api.nvim_create_autocmd('User', { pattern = 'CodeDiffClose', callback = vim.schedule_wrap(codediff_scrollopt) })
 vim.api.nvim_create_autocmd('TabEnter', { callback = codediff_scrollopt })
 
 vim.keymap.set('n', '<leader>gd', '<cmd>CodeDiff<CR>', { desc = '[G]it [d]iff working tree' })
