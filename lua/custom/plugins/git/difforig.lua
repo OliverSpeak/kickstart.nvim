@@ -27,6 +27,7 @@ local function diff_orig()
   end
   local filetype = vim.bo.filetype
   local orig_win = vim.api.nvim_get_current_win()
+  local previous_q = vim.fn.maparg('q', 'n', false, true)
 
   vim.cmd 'leftabove vert new' -- saved version on the left, like codediff
   local scratch = vim.api.nvim_get_current_buf()
@@ -54,7 +55,14 @@ local function diff_orig()
     callback = function()
       diff_orig_scratch[orig_buf] = nil
       pcall(vim.api.nvim_del_autocmd, win_closed)
-      if vim.api.nvim_buf_is_valid(orig_buf) then pcall(vim.keymap.del, 'n', 'q', { buffer = orig_buf }) end
+      if vim.api.nvim_buf_is_loaded(orig_buf) then
+        vim.api.nvim_buf_call(orig_buf, function()
+          -- Leave any mapping installed while the diff was open alone.
+          if vim.fn.maparg('q', 'n', false, true).callback ~= close then return end
+          vim.keymap.del('n', 'q', { buffer = orig_buf })
+          if previous_q.buffer == 1 then vim.fn.mapset('n', false, previous_q) end
+        end)
+      end
       if vim.api.nvim_win_is_valid(orig_win) then vim.api.nvim_win_call(orig_win, function() vim.cmd 'diffoff' end) end
     end,
   })
