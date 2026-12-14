@@ -388,33 +388,6 @@ if ok and type(diff_highlights.apply) == 'function' then
   end
 end
 
--- Deleting a branch warns "contains unmerged commits!" without saying merged into what.
--- It checks against the `neogit.baseBranch` git config (else master/main), not the current
--- branch, so a branch merged into development still warns while compared with main. Name
--- the base branch in the warning. This is a copy of neogit's branch.delete with only the
--- message changed. Neogit has no option for it, so this does nothing if an update moves it
-local ok_branch, neogit_branch = pcall(require, 'neogit.lib.git.branch')
-if
-  ok_branch
-  and type(neogit_branch.delete) == 'function'
-  and type(neogit_branch.is_unmerged) == 'function'
-  and type(neogit_branch.base_branch) == 'function'
-then
-  neogit_branch.delete = function(name)
-    local git = require 'neogit.lib.git'
-    local input = require 'neogit.lib.input'
-    local base = neogit_branch.base_branch()
-    local result
-    if neogit_branch.is_unmerged(name, base) then
-      local message = ("'%s' has commits that aren't in '%s'! Are you sure you want to delete it?"):format(name, base or '?')
-      if input.get_permission(message) then result = git.cli.branch.delete.force.name(name).call { await = true } end
-    else
-      result = git.cli.branch.delete.name(name).call { await = true }
-    end
-    return result and result:success() or false
-  end
-end
-
 -- Neogit's telescope pickers (checkout, delete, merge...) list branches as plain text, so
 -- origin/foo looks the same as a local branch. Colour the remote prefix (`origin/`) like
 -- the status buffer does (NeogitRemote). The picker takes its options before neogit's own,
