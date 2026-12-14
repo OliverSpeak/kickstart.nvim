@@ -6,7 +6,7 @@
 -- improves f/F/t/T: they work across lines, highlight every target, and pressing f
 -- again goes to the next one. All of these work after an operator too, e.g.
 -- `d s re <label>` deletes up to that `re`. mini.surround is on gs so that s is free
--- (see init.lua). See `:help flash.nvim.txt`
+-- (see textobjects.lua). See `:help flash.nvim.txt`
 vim.pack.add { 'https://github.com/folke/flash.nvim' }
 local flash = require 'flash'
 flash.setup {}
