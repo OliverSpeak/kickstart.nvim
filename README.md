@@ -42,11 +42,14 @@ Space is the leader. Press it and pause to see available commands.
 | `Space q`, `Space th` | Open the diagnostic location list or toggle inlay hints in this buffer |
 | `Space f` | Format the buffer or visual selection |
 | `Space gg`, `Space gc` | Open Neogit status or commit |
-| `Space gd`, `Space gm` | Review working tree changes or compare the branch with `origin/HEAD` |
+| `Space gd`, `Space gm` | Review working tree changes or compare from the merge base with the default branch |
 | `Space gh`, `Space gH` | Show file or selected-line history, or repository history |
 | `Space gb`, `Space gs` | Inspect the commit behind a line or toggle a diff against the saved file |
 | `[c`, `]c`, `Space hp` | Previous change, next change or hunk preview |
 | `Space Ss`, `Space Sl`, `Space Sd` | Save, load or delete a session |
+
+`Space gm` prefers `origin/HEAD`, then a sole remote default, then `main` or
+`master` on origin or locally. Use `:CodeDiff develop...` to choose a different base.
 
 Sessions use the working directory’s name and a short hash of its path.
 The active session is saved on exit. Older sessions are still listed under their

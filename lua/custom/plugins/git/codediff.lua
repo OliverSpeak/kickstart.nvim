@@ -59,8 +59,27 @@ vim.api.nvim_create_autocmd('User', { pattern = 'CodeDiffOpen', callback = coded
 vim.api.nvim_create_autocmd('User', { pattern = 'CodeDiffClose', callback = vim.schedule_wrap(codediff_scrollopt) })
 vim.api.nvim_create_autocmd('TabEnter', { callback = codediff_scrollopt })
 
+-- Match CodeDiff's repository choice. Use only local refs, so this also works offline.
+local function diff_branch()
+  local cwd = vim.fs.root(0, '.git') or vim.fn.getcwd()
+  local candidates = { 'refs/remotes/origin/main', 'refs/remotes/origin/master', 'refs/heads/main', 'refs/heads/master' }
+  local cmd = { 'git', 'for-each-ref', '--format=%(refname)', 'refs/remotes/*/HEAD' }
+  local result = vim.system(vim.list_extend(cmd, candidates), { cwd = cwd, text = true }):wait()
+  if result.code ~= 0 then return vim.notify(vim.trim(result.stderr), vim.log.levels.WARN) end
+
+  local refs, defaults = {}, {}
+  for ref in result.stdout:gmatch '[^\n]+' do
+    refs[ref] = true
+    if ref:match '/HEAD$' then table.insert(defaults, ref) end
+  end
+  local base = 'refs/remotes/origin/HEAD'
+  if not refs[base] then base = #defaults == 1 and defaults[1] or vim.iter(candidates):find(function(ref) return refs[ref] end) end
+  if not base then return vim.notify('No default branch found. Choose one with :CodeDiff <branch>...', vim.log.levels.WARN) end
+  vim.cmd.CodeDiff { args = { base .. '...' }, magic = { file = false } }
+end
+
 vim.keymap.set('n', '<leader>gd', '<cmd>CodeDiff<CR>', { desc = '[G]it [d]iff working tree' })
-vim.keymap.set('n', '<leader>gm', '<cmd>CodeDiff origin/HEAD...<CR>', { desc = '[G]it diff branch against [m]ain' })
+vim.keymap.set('n', '<leader>gm', diff_branch, { desc = '[G]it diff from [m]erge base with default branch' })
 vim.keymap.set('n', '<leader>gh', '<cmd>CodeDiff history %<CR>', { desc = '[G]it [h]istory of current file' })
 vim.keymap.set('n', '<leader>gH', '<cmd>CodeDiff history<CR>', { desc = '[G]it [H]istory of repo' })
 vim.keymap.set('x', '<leader>gh', ':CodeDiff history<CR>', { desc = '[G]it [h]istory of selected lines' })
