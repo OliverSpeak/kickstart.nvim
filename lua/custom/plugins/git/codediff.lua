@@ -84,21 +84,51 @@ vim.keymap.set('n', '<leader>gh', '<cmd>CodeDiff history %<CR>', { desc = '[G]it
 vim.keymap.set('n', '<leader>gH', '<cmd>CodeDiff history<CR>', { desc = '[G]it [H]istory of repo' })
 vim.keymap.set('x', '<leader>gh', ':CodeDiff history<CR>', { desc = '[G]it [h]istory of selected lines' })
 
--- Open the commit that last changed the cursor line in codediff, diffed against its parent:
--- every file it touched, in the history view (like <leader>gh) narrowed to that one commit,
--- so its subject, author and date show above the files. Codediff never shows the message
--- body; <leader>hb does. The SHA comes from gitsigns' inline blame (current_line_blame in
--- git/gitsigns.lua), which keeps it in a buffer variable for the cursor line. Uncommitted lines
--- blame to an all-zero SHA, and a root commit has no parent to diff. The SHA is shortened
--- because codediff prints the range in the history panel's title
+-- Open a commit in codediff, diffed against its parent: every file it touched, in the history
+-- view (like <leader>gh) narrowed to that one commit, so its subject, author and date show
+-- above the files. Codediff never shows the message body; <leader>hb and :NeogitCommit do.
+-- A root commit has no parent to diff, so it opens in Neogit's commit view instead. rev is
+-- anything git can resolve to a commit (a hash, HEAD~2, a tag); dir is a folder in its repo.
+-- The SHA is shortened because codediff prints the range in the history panel's title
+local function show_commit(rev, dir)
+  local resolved = vim.system({ 'git', 'rev-parse', '--verify', '--quiet', rev .. '^{commit}' }, { cwd = dir, text = true }):wait()
+  if resolved.code ~= 0 then return vim.notify(rev .. ' is not a commit in this repo', vim.log.levels.WARN) end
+  local sha = vim.trim(resolved.stdout):sub(1, 12)
+  if vim.system({ 'git', 'rev-parse', '--verify', '--quiet', sha .. '^' }, { cwd = dir }):wait().code ~= 0 then
+    return vim.cmd.NeogitCommit(sha)
+  end
+  vim.cmd(('CodeDiff history %s^..%s'):format(sha, sha))
+end
+
+-- Open the commit that last changed the cursor line. The SHA comes from gitsigns' inline
+-- blame (current_line_blame in git/gitsigns.lua), which keeps it in a buffer variable for the
+-- cursor line. Uncommitted lines blame to an all-zero SHA
 vim.keymap.set('n', '<leader>gb', function()
   local blame = vim.b.gitsigns_blame_line_dict
   if not blame then return vim.notify('No blame for this line yet', vim.log.levels.WARN) end
-  local sha = blame.sha:sub(1, 12)
-  if sha:match '^0+$' then return vim.notify('This line is not committed yet', vim.log.levels.WARN) end
-  local dir = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(0), ':h')
-  if vim.system({ 'git', 'rev-parse', '--verify', '--quiet', sha .. '^' }, { cwd = dir }):wait().code ~= 0 then
-    return vim.notify(sha:sub(1, 7) .. ' is a root commit, with no parent to diff against', vim.log.levels.WARN)
-  end
-  vim.cmd(('CodeDiff history %s^..%s'):format(sha, sha))
+  if blame.sha:match '^0+$' then return vim.notify('This line is not committed yet', vim.log.levels.WARN) end
+  show_commit(blame.sha, vim.fn.fnamemodify(vim.api.nvim_buf_get_name(0), ':h'))
 end, { desc = '[G]it [b]lame: diff commit for this line' })
+
+-- :Show <commit> opens that commit, like `git show`. :Show on its own picks one in Telescope,
+-- which shows and searches subjects. There's no Tab completion: the command line's menu can
+-- only show the text it inserts, and bare hashes can't be told apart
+vim.api.nvim_create_user_command('Show', function(opts)
+  local dir = vim.fs.root(0, '.git') or vim.fn.getcwd() -- the repo diff_branch uses
+  if opts.args ~= '' then return show_commit(opts.args, dir) end
+  local actions, action_state = require 'telescope.actions', require 'telescope.actions.state'
+  require('telescope.builtin').git_commits {
+    cwd = dir,
+    attach_mappings = function(prompt_bufnr)
+      actions.select_default:replace(function()
+        local entry = action_state.get_selected_entry()
+        actions.close(prompt_bufnr)
+        if entry then show_commit(entry.value, dir) end
+      end)
+      return true
+    end,
+  }
+end, {
+  nargs = '?',
+  desc = 'Diff a commit against its parent, or pick one',
+})
