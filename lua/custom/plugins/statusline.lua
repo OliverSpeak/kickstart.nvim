@@ -7,6 +7,11 @@ require 'custom.plugins.colorscheme'
 
 vim.pack.add { 'https://github.com/nvim-lualine/lualine.nvim' }
 
+-- Keys typed so far of a command still waiting for more ('showcmd'), like `q` before its
+-- register or a count, shown by %S in lualine_x below: with no command line row, they'd
+-- have nowhere else to show. which-key's popup shows the rest (<leader>, operators, g)
+vim.o.showcmdloc = 'statusline'
+
 require('lualine').setup {
   options = {
     theme = 'auto', -- picks up the colorscheme's lualine theme when it has one
@@ -15,6 +20,7 @@ require('lualine').setup {
   },
   sections = {
     lualine_x = {
+      '%S', -- pending keys ('showcmd'), set to show here above
       -- With no command line row, 'recording @q' has nowhere else to show
       {
         function() return 'recording @' .. vim.fn.reg_recording() end,
