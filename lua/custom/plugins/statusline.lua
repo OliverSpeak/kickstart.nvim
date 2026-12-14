@@ -57,51 +57,6 @@ if ok then
   else
     ui2.enable { msg = { targets = 'msg', msg = { timeout = 8000 } } }
   end
-
-  -- Flash each notification ("Pulled from origin/master") grey once as it appears, as
-  -- movement is easy to notice when looking elsewhere. Routine messages ("written") don't go
-  -- through vim.notify, so don't flash. ui2 shows a message before notify returns, and marks
-  -- its lines under its ID, so a new latest ID is this notification. Highlight its lines
-  -- with a mark of our own, to the start of the line after so that hl_eol fills the box's
-  -- width. These are ui2's internals, so there's just no flash if an update moves them, or
-  -- if the message went elsewhere (long ones open in full)
-  local flash_ns = vim.api.nvim_create_namespace 'notification_flash'
-  local notify = vim.notify
-  -- 0.13 keeps the last message ID per target window (msg.msg); 0.12 kept one for all
-  local function last_id() return vim.tbl_get(ui2, 'msg', 'msg', 'prev_id') or vim.tbl_get(ui2, 'msg', 'prev_id') end
-  vim.notify = function(msg, level, opts)
-    local previous_id = last_id()
-    notify(msg, level, opts)
-    local id = last_id()
-    if id == nil or id == previous_id then return end
-    local mark = vim.tbl_get(ui2, 'msg', 'msg', 'ids', id, 'extid')
-    local buf = vim.tbl_get(ui2, 'bufs', 'msg')
-    if not (mark and buf and ui2.ns) then return end
-
-    local lines = vim.api.nvim_buf_get_extmark_by_id(buf, ui2.ns, mark, { details = true })
-    if not lines[1] then return end
-    local flash = vim.api.nvim_buf_set_extmark(buf, flash_ns, lines[1], 0, {
-      end_row = lines[3].end_row + 1,
-      end_col = 0,
-      hl_group = 'MessageFlash',
-      hl_eol = true,
-      priority = 1000, -- over the text's own colours
-      undo_restore = false,
-    })
-    vim.defer_fn(function()
-      if vim.api.nvim_buf_is_valid(buf) then vim.api.nvim_buf_del_extmark(buf, flash_ns, flash) end
-    end, 300)
-  end
-
-  local function message_colours()
-    -- Monokai Pro's light grey, which sonokai doesn't have. Its darker greys barely stand
-    -- out from the box, or make the text hard to read
-    local grey = '#bab6c0'
-    local background = vim.api.nvim_get_hl(0, { name = 'NormalFloat', link = false }).bg
-    vim.api.nvim_set_hl(0, 'MessageFlash', { fg = background, bg = grey, bold = true, nocombine = true })
-  end
-  message_colours()
-  vim.api.nvim_create_autocmd('ColorScheme', { callback = message_colours })
 end
 
 -- Color the cursor line number by mode, matching lualine's mode colors
