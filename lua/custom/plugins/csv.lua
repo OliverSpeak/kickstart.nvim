@@ -53,17 +53,18 @@ vim.api.nvim_create_autocmd('FileType', {
 local M = {}
 
 function M.column()
+  local view = require('csvview.view').get(0)
+  if not view then return '' end
   local ok, cursor = pcall(require('csvview.util').get_cursor)
   if not ok or cursor.kind ~= 'field' then return '' end
   local col = cursor.pos[2]
-  local view = require('csvview.view').get(0)
   local text = ('col %d/%d'):format(col, view.metrics:column_count())
   local found, fields = pcall(function() return view.header_lnum and view.metrics:get_logical_row_fields { lnum = view.header_lnum } end)
   local field = found and fields and fields[col]
   if field then
     local name = table.concat(vim.api.nvim_buf_get_text(0, field.start_row - 1, field.start_col, field.end_row - 1, field.end_col, {}), ' ')
     name = vim.trim(name:gsub('^"(.*)"$', '%1'))
-    if name ~= '' then text = text .. ': ' .. name end
+    if name ~= '' then text = text .. ': ' .. name:gsub('%%', '%%%%') end -- literal percent signs in the statusline
   end
   return text
 end
