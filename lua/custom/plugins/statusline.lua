@@ -50,6 +50,24 @@ local ok, ui2 = pcall(require, 'vim._core.ui2')
 if ok then
   vim.o.cmdheight = 0
 
+  -- ui2 colours what's typed after : with the vim treesitter parser, which calls any
+  -- lowercase command a keyword and any capitalised one a user command, whether or
+  -- not it exists. Keywords are red, which reads as an invalid command, so make them
+  -- blue on the command line only; .vim files keep red keywords. ui2 sets the
+  -- window's 'winhighlight' and then FileType, so this adds to it. The keyword
+  -- groups come from the parser's highlight query, so new ones are covered too
+  vim.api.nvim_create_autocmd('FileType', {
+    pattern = 'cmd',
+    callback = function()
+      local ok_query, query = pcall(vim.treesitter.query.get, 'vim', 'highlights')
+      for _, capture in ipairs(ok_query and query and query.captures or {}) do
+        if capture == 'keyword' or vim.startswith(capture, 'keyword.') then
+          vim.opt_local.winhighlight:append(('@%s.vim:Blue'):format(capture))
+        end
+      end
+    end,
+  })
+
   -- Up for 8 seconds rather than 4, to leave time to look over
   if vim.fn.has 'nvim-0.13' == 1 then
     vim.opt.messagesopt:append 'timeout:8000'
