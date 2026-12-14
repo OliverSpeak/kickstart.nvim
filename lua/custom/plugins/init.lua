@@ -1,3 +1,12 @@
+-- Register shared dependencies and language tooling before their consumers.
+require 'custom.plugins.core'
+require 'custom.plugins.textobjects'
+require 'custom.plugins.telescope'
+require 'custom.plugins.lsp'
+require 'custom.plugins.formatting'
+require 'custom.plugins.completion'
+require 'custom.plugins.treesitter'
+
 -- Load Sonokai before modules that use its palette, and sessions before the dashboard.
 require 'custom.plugins.colorscheme'
 require 'custom.plugins.csv'
