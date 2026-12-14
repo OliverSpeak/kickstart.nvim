@@ -1,0 +1,45 @@
+name: Neovim checks
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  stylua-check:
+    name: Stylua Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+      - name: Stylua Check
+        uses: JohnnyMorganz/stylua-action@v5
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          version: v2.6.0
+          args: --check .
+
+  startup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: nvim
+          persist-credentials: false
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: v0.13.0
+      - name: Load the locked plugins and check startup
+        working-directory: nvim
+        env:
+          XDG_CONFIG_HOME: ${{ github.workspace }}
+        run: |
+          nvim --headless -n -i NONE \
+            --cmd "lua require('custom.packages'); vim.pack.add({}, { confirm = false })" \
+            -c 'luafile tests/startup.lua' -c 'cquit 1'
+          git diff --exit-code -- nvim-pack-lock.json
