@@ -63,7 +63,7 @@ vim.keymap.set('n', '<leader>gd', '<cmd>CodeDiff<CR>', { desc = '[G]it [d]iff wo
 vim.keymap.set('n', '<leader>gm', '<cmd>CodeDiff origin/HEAD...<CR>', { desc = '[G]it diff branch against [m]ain' })
 vim.keymap.set('n', '<leader>gh', '<cmd>CodeDiff history %<CR>', { desc = '[G]it [h]istory of current file' })
 vim.keymap.set('n', '<leader>gH', '<cmd>CodeDiff history<CR>', { desc = '[G]it [H]istory of repo' })
-vim.keymap.set('v', '<leader>gh', ":'<,'>CodeDiff history<CR>", { desc = '[G]it [h]istory of selected lines' })
+vim.keymap.set('x', '<leader>gh', ':CodeDiff history<CR>', { desc = '[G]it [h]istory of selected lines' })
 
 -- Open the commit that last changed the cursor line in codediff, diffed against its parent:
 -- every file it touched, in the history view (like <leader>gh) narrowed to that one commit,
