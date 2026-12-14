@@ -9,7 +9,7 @@ require('oil').setup {
   view_options = {
     show_hidden = true, -- dotfiles like .env, matching telescope's find_files. `g.` toggles
   },
-  -- Leave <C-h>/<C-l> to move between windows, as everywhere else (init.lua). Horizontal
+  -- Leave <C-h>/<C-l> to move between windows, as everywhere else (custom/keymaps.lua). Horizontal
   -- split moves to <C-x>, Telescope's key for it; refresh is dropped as oil re-reads after `:w`.
   -- `gx` (oil's default) opens the entry under the cursor in its default app, so a folder
   -- opens in the file manager; `gX` does the same for the folder being browsed

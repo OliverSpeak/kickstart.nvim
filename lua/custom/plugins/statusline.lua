@@ -1,5 +1,5 @@
 -- Statusline with powerline-style pointed edges (needs a Nerd Font)
--- Replaces kickstart's mini.statusline. See `:help lualine.txt`
+-- See `:help lualine.txt`
 
 local palette = require 'custom.palette'
 
@@ -60,6 +60,6 @@ if ok then
 end
 
 -- Color the cursor line number by mode, matching lualine's mode colors
--- Needs 'number' and 'cursorline', both set in init.lua. See `:help modicator`
+-- Needs 'number' and 'cursorline', both set in custom/options.lua. See `:help modicator`
 vim.pack.add { 'https://github.com/mawkler/modicator.nvim' }
 require('modicator').setup {}
