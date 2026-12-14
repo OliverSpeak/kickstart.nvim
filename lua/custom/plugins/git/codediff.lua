@@ -81,7 +81,7 @@ vim.keymap.set('v', '<leader>gh', ":'<,'>CodeDiff history<CR>", { desc = '[G]it 
 -- every file it touched, in the history view (like <leader>gh) narrowed to that one commit,
 -- so its subject, author and date show above the files. Codediff never shows the message
 -- body; <leader>hb does. The SHA comes from gitsigns' inline blame (current_line_blame in
--- init.lua), which keeps it in a buffer variable for the cursor line. Uncommitted lines
+-- git/gitsigns.lua), which keeps it in a buffer variable for the cursor line. Uncommitted lines
 -- blame to an all-zero SHA, and a root commit has no parent to diff. The SHA is shortened
 -- because codediff prints the range in the history panel's title
 vim.keymap.set('n', '<leader>gb', function()
