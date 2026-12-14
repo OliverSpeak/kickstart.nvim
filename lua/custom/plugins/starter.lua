@@ -81,15 +81,25 @@ local function recent_files()
   return items
 end
 
+-- Plenary is already loaded for Telescope. Resume on the main loop after each
+-- process so the dashboard can render while Git is working.
+local async = require 'plenary.async'
+local run = async.wrap(function(cmd, cwd, done) vim.system(cmd, { cwd = cwd, text = true }, vim.schedule_wrap(done)) end, 3)
+
 -- Branch, upstream and file status with the same symbols and colours as the p10k prompt:
 -- ⇣behind ⇡ahead ⇠⇢ push remote *stashes ~conflicted +staged !unstaged ?untracked, e.g. `master ⇡1 +2 !3 ?1`
 -- Returns a list of { text, highlight } segments, or nil outside a repo
-local function git_summary()
-  local lines = vim.fn.systemlist 'git status --porcelain=v2 --branch --show-stash 2>/dev/null'
-  if vim.v.shell_error ~= 0 then return nil end
+local function git_summary(cwd)
+  local function git(...)
+    local result = run({ 'git', ... }, cwd)
+    if result.code == 0 then return vim.trim(result.stdout) end
+  end
+
+  local status = git('--no-optional-locks', 'status', '--porcelain=v2', '--branch', '--show-stash')
+  if not status then return end
   local branch = ''
   local n = { behind = 0, ahead = 0, stash = 0, conflicted = 0, staged = 0, unstaged = 0, untracked = 0 }
-  for _, line in ipairs(lines) do
+  for line in status:gmatch '[^\n]+' do
     if line:match '^# branch.head ' then
       branch = line:sub(15)
     elseif line:match '^# branch.ab ' then
@@ -111,11 +121,11 @@ local function git_summary()
   if sync ~= '' then table.insert(segments, { sync, 'Green' }) end
   -- Like p10k (gitstatus), only count against the push remote when one is configured, comparing
   -- with <push remote>/<branch> rather than @{push}, which some push.default settings can't resolve
-  local function config(key) return vim.fn.systemlist({ 'git', 'config', key })[1] end
+  local function config(key) return git('config', '--get', key) end
   local push_remote = branch ~= '(detached)' and (config('branch.' .. branch .. '.pushRemote') or config 'remote.pushDefault')
   if push_remote then
     local ref = ('refs/remotes/%s/%s'):format(push_remote, branch)
-    local counts = vim.fn.systemlist({ 'git', 'rev-list', '--left-right', '--count', ref .. '...HEAD' })[1] or ''
+    local counts = git('rev-list', '--left-right', '--count', ref .. '...HEAD') or ''
     local push_behind, push_ahead = counts:match '^(%d+)%s+(%d+)$'
     if push_behind then
       local push = (push_behind ~= '0' and ('⇠' .. push_behind) or '') .. (push_ahead ~= '0' and ('⇢' .. push_ahead) or '')
@@ -135,11 +145,27 @@ local function git_summary()
   return segments
 end
 
+-- Cache the result on this dashboard only. Resizing it or redrawing after
+-- Git finishes must not start another round of queries.
+local function dashboard_git()
+  local cwd = vim.fn.getcwd()
+  if vim.b.alpha_git_cwd == cwd then return vim.b.alpha_git_segments end
+  vim.b.alpha_git_cwd = cwd
+  vim.b.alpha_git_segments = nil
+  local buf = vim.api.nvim_get_current_buf()
+  async.run(function() return git_summary(cwd) end, function(segments)
+    if not segments or not vim.api.nvim_buf_is_loaded(buf) or vim.bo[buf].filetype ~= 'alpha' or vim.b[buf].alpha_git_cwd ~= cwd then return end
+    vim.b[buf].alpha_git_segments = segments
+    local win = vim.fn.win_findbuf(buf)[1]
+    if win then vim.api.nvim_win_call(win, function() require('alpha').redraw() end) end
+  end)
+end
+
 -- `project  ·  branch status`, each git segment in its own colour
 local function header()
   local text = vim.fn.fnamemodify(vim.fn.getcwd(), ':t')
   local hl = { { 'Purple', 0, #text } }
-  for i, segment in ipairs(git_summary() or {}) do
+  for i, segment in ipairs(dashboard_git() or {}) do
     if i == 1 then
       hl[1][3] = #text + #'  ·  ' -- the separator is purple along with the project name
       text = text .. '  ·  '

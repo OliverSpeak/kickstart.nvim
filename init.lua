@@ -754,8 +754,6 @@ do
     -- But for many setups, the LSP (`rust_analyzer`) will work just fine
     -- rust_analyzer = {},
 
-    stylua = {}, -- Used to format Lua code
-
     -- Special Lua Config, as recommended by neovim help docs
     lua_ls = {
       on_init = function(client)
@@ -774,9 +772,8 @@ do
           },
           workspace = {
             checkThirdParty = false,
-            -- NOTE: this is a lot slower and will cause issues when working on your own configuration.
-            --  See https://github.com/neovim/nvim-lspconfig/issues/3189
-            library = vim.api.nvim_get_runtime_file('', true),
+            -- Index Neovim's API and lspconfig types without pulling in every plugin.
+            library = { vim.env.VIMRUNTIME, vim.api.nvim_get_runtime_file('lua/lspconfig', false)[1] },
           },
         })
       end,
@@ -804,18 +801,20 @@ do
     automatic_enable = false, -- Change this to true if you want to automatically enable servers that are installed manually (e.g. via :Mason / :MasonInstall)
   }
 
-  -- Ensure the servers and tools above are installed
-  --
-  -- To check the current status of installed tools and/or manually install
-  -- other tools, you can run
-  --    :Mason
-  --
-  -- You can press `g?` for help in this menu.
-  local ensure_installed = vim.tbl_keys(servers or {})
+  -- Mason installs the Lua servers above, the web servers in custom.plugins.webdev
+  -- and our standalone formatters. Pint and oxlint come from the project.
+  local ensure_installed = vim.tbl_keys(servers)
   vim.list_extend(ensure_installed, {
-    -- You can add other tools here that you want Mason to install
+    'intelephense',
+    'vtsls',
+    'vue-language-server',
+    'svelte-language-server',
+    'tailwindcss-language-server',
+    'eslint-lsp',
+    'stylua',
+    'prettier',
+    'blade-formatter',
   })
-
   require('mason-tool-installer').setup { ensure_installed = ensure_installed }
 
   for name, server in pairs(servers) do
@@ -832,30 +831,21 @@ do
   -- [[ Formatting ]]
   vim.pack.add { gh 'stevearc/conform.nvim' }
   require('conform').setup {
-    notify_on_error = false,
-    format_on_save = function(bufnr)
-      -- You can specify filetypes to autoformat on save here:
-      local enabled_filetypes = {
-        -- lua = true,
-        -- python = true,
-      }
-      if enabled_filetypes[vim.bo[bufnr].filetype] then
-        return { timeout_ms = 500 }
-      else
-        return nil
-      end
-    end,
-    default_format_opts = {
-      lsp_format = 'fallback', -- Use external formatters if configured below, otherwise use LSP formatting. Set to `false` to disable LSP formatting entirely.
-    },
-    -- You can also specify external formatters in here.
+    default_format_opts = { lsp_format = 'fallback' },
+    -- Pint and Prettier prefer project-local binaries. Mason provides a fallback
+    -- for Prettier. Blade templates have their own filetype and bypass Pint.
     formatters_by_ft = {
-      -- rust = { 'rustfmt' },
-      -- Conform can also run multiple formatters sequentially
-      -- python = { "isort", "black" },
-      --
-      -- You can use 'stop_after_first' to run the first available formatter from the list
-      -- javascript = { "prettierd", "prettier", stop_after_first = true },
+      lua = { 'stylua' },
+      php = { 'pint' },
+      blade = { 'blade-formatter' },
+      vue = { 'prettier' },
+      svelte = { 'prettier' },
+      javascript = { 'prettier' },
+      typescript = { 'prettier' },
+      javascriptreact = { 'prettier' },
+      typescriptreact = { 'prettier' },
+      css = { 'prettier' },
+      json = { 'prettier' },
     },
   }
 
@@ -962,11 +952,33 @@ do
   -- NOTE: You can also specify a branch or a specific commit
   vim.pack.add { { src = gh 'nvim-treesitter/nvim-treesitter', version = 'main' } }
 
-  -- Ensure basic parsers are installed. Others install when a file of their type is first
-  -- opened, but neogit's diffs don't open files, so git_config and ini are here for
-  -- dotfiles' *.gitconfig hunks (see determine_parser in custom/plugins/git.lua)
-  local parsers = { 'bash', 'c', 'diff', 'git_config', 'html', 'ini', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc' }
-  require('nvim-treesitter').install(parsers)
+  -- Embedded languages and Neogit diff fragments don't trigger their own FileType
+  -- events. Install their parsers up front and keep on-demand installs for other files.
+  require('nvim-treesitter').install {
+    'bash',
+    'blade',
+    'c',
+    'css',
+    'diff',
+    'git_config',
+    'html',
+    'ini',
+    'javascript',
+    'json',
+    'lua',
+    'luadoc',
+    'markdown',
+    'markdown_inline',
+    'php',
+    'php_only',
+    'query',
+    'svelte',
+    'tsx',
+    'typescript',
+    'vim',
+    'vimdoc',
+    'vue',
+  }
 
   ---@param buf integer
   ---@param language string
