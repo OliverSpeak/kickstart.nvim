@@ -1,9 +1,7 @@
 -- Statusline with powerline-style pointed edges (needs a Nerd Font)
 -- Replaces kickstart's mini.statusline. See `:help lualine.txt`
 
--- Both lualine's 'auto' theme and modicator read colors from the colorscheme,
--- and custom plugin files load in no fixed order, so load it first
-require 'custom.plugins.colorscheme'
+local palette = require 'custom.palette'
 
 vim.pack.add { 'https://github.com/nvim-lualine/lualine.nvim' }
 
@@ -25,8 +23,7 @@ require('lualine').setup {
       {
         function() return 'recording @' .. vim.fn.reg_recording() end,
         cond = function() return vim.fn.reg_recording() ~= '' end,
-        -- The theme's red, from the palette set in colorscheme.lua
-        color = { fg = vim.g.sonokai_colors_override.red[1], gui = 'bold' },
+        color = { fg = palette.red, gui = 'bold' },
       },
       -- In CSV files, the column the cursor is in and its header (lua/custom/plugins/csv.lua)
       require('custom.plugins.csv').column,

@@ -1,3 +1,5 @@
+local palette = require 'custom.palette'
+
 -- sonokai links NeogitDiffAdd/Delete to plain Green/Red, so added and removed lines
 -- only get a background in the hunk under the cursor. Give them that background everywhere
 local function diff_backgrounds()
@@ -50,7 +52,7 @@ vim.api.nvim_create_autocmd('ColorScheme', { callback = diff_backgrounds })
 -- colours as defaults, so these win, and are reapplied with the theme
 local function popup_colours()
   for _, kind in ipairs { 'Switch', 'Option', 'Config' } do
-    vim.api.nvim_set_hl(0, 'NeogitPopup' .. kind .. 'Enabled', { fg = vim.g.sonokai_colors_override.blue[1], bold = true })
+    vim.api.nvim_set_hl(0, 'NeogitPopup' .. kind .. 'Enabled', { fg = palette.blue, bold = true })
   end
 end
 popup_colours()
