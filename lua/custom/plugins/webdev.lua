@@ -32,6 +32,31 @@ vim.lsp.config('vtsls', {
   filetypes = { 'typescript', 'javascript', 'javascriptreact', 'typescriptreact', 'vue' },
 })
 
+-- lspconfig falls back to .git for Tailwind v4, which starts a workspace watcher
+-- even for a README in an unrelated repo. Check the package manifest for v4.
+vim.lsp.config('tailwindcss', {
+  root_dir = function(buf, on_dir)
+    local util = require 'lspconfig.util'
+    local file = vim.api.nvim_buf_get_name(buf)
+    local markers = { 'node_modules/tailwindcss' }
+    for _, ext in ipairs { 'js', 'cjs', 'mjs', 'ts', 'cts', 'mts' } do
+      table.insert(markers, 'tailwind.config.' .. ext)
+      table.insert(markers, 'postcss.config.' .. ext)
+      table.insert(markers, 'theme/static_src/tailwind.config.' .. ext)
+    end
+    util.insert_package_json(markers, 'tailwindcss', file)
+    util.root_markers_with_field(markers, { 'mix.lock', 'Gemfile.lock' }, 'tailwind', file)
+    -- Stop at the repository boundary without accepting it as a project marker.
+    table.insert(markers, '.git')
+    local marker = vim.fs.find(markers, { path = vim.fs.dirname(file), upward = true })[1]
+    if marker and vim.fs.basename(marker) ~= '.git' then
+      local root = vim.fs.dirname(marker)
+      if vim.fs.basename(root) == 'node_modules' then root = vim.fs.dirname(root) end
+      on_dir(root)
+    end
+  end,
+})
+
 -- intelephense's rename and code actions need a licence (https://intelephense.com);
 -- swap for 'phpactor' for a free alternative
 vim.lsp.enable { 'intelephense', 'vtsls', 'vue_ls', 'svelte', 'tailwindcss' }
